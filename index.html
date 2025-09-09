@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Timetable</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#E5E7EB',
+                        accent: '#FCD34D',
+                        danger: '#EF4444'
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        .blinking {
+            animation: blinker 1s linear infinite;
+        }
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+        tr.clickable:hover {
+            background-color: #f0f0f0;
+            cursor: pointer;
+        }
+        .selected-row {
+            background-color: #d1d5db !important;
+        }
+        .completed-class {
+            background-color: #f3f4f6; /* A light gray */
+            color: #9ca3af; /* Darker gray text */
+        }
+        .tick-mark {
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-4xl p-6 bg-white rounded-2xl shadow-xl flex flex-col items-center">
+
+        <!-- Header -->
+        <header class="text-center mb-6 w-full">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-tight">Your Class Timetable</h1>
+            <p class="mt-2 text-sm text-gray-500">
+                PES Institute of Technology & Management | Semester 5, Section A
+            </p>
+        </header>
+
+        <!-- Current Time and Next Class Section -->
+        <div class="flex flex-col md:flex-row items-center justify-between w-full p-4 bg-gray-100 rounded-xl mb-6 shadow-inner">
+            <div class="flex-1 text-center md:text-left">
+                <p class="text-gray-600 text-sm">Current Time</p>
+                <p id="currentTime" class="text-2xl font-bold text-gray-800"></p>
+            </div>
+            <div class="w-px h-12 bg-gray-300 mx-8 hidden md:block"></div>
+            <div class="flex-1 text-center md:text-right mt-4 md:mt-0">
+                <p class="text-gray-600 text-sm">Next Class</p>
+                <p id="nextClass" class="text-xl font-bold text-primary"></p>
+                <p id="nextClassTime" class="text-sm font-medium text-gray-700"></p>
+            </div>
+        </div>
+
+        <!-- Notification Area -->
+        <div id="notificationArea" class="hidden w-full p-4 bg-accent text-gray-900 font-semibold text-center rounded-xl mb-6 shadow-md blinking">
+            <!-- Notification message will be inserted here -->
+        </div>
+
+        <!-- Update Form Section -->
+        <div id="updateFormSection" class="w-full bg-gray-100 p-6 rounded-xl shadow-inner mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Update Timetable</h2>
+            
+            <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 mb-4">
+                <select id="daySelector" class="w-full sm:w-1/2 p-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary">
+                    <!-- Day options will be dynamically added -->
+                </select>
+            </div>
+
+            <form id="classForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="subjectInput" class="block text-sm font-medium text-gray-700">Class/Subject</label>
+                    <input type="text" id="subjectInput" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2">
+                </div>
+                <div>
+                    <label for="teacherInput" class="block text-sm font-medium text-gray-700">Teacher</label>
+                    <input type="text" id="teacherInput" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2">
+                </div>
+                <div>
+                    <label for="startTimeInput" class="block text-sm font-medium text-gray-700">Start Time</label>
+                    <input type="time" id="startTimeInput" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2">
+                </div>
+                <div>
+                    <label for="endTimeInput" class="block text-sm font-medium text-gray-700">End Time</label>
+                    <input type="time" id="endTimeInput" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary p-2">
+                </div>
+                
+                <div class="col-span-1 md:col-span-2 flex flex-wrap gap-2 mt-4">
+                    <button type="submit" id="addButton" class="flex-1 min-w-1/3 px-4 py-2 bg-primary text-white font-bold rounded-lg shadow-md hover:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-transform transform hover:scale-105">
+                        Add Class
+                    </button>
+                    <button type="button" id="updateButton" class="flex-1 min-w-1/3 px-4 py-2 bg-gray-500 text-white font-bold rounded-lg shadow-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-transform transform hover:scale-105" disabled>
+                        Update Class
+                    </button>
+                    <button type="button" id="deleteButton" class="flex-1 min-w-1/3 px-4 py-2 bg-danger text-white font-bold rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2 transition-transform transform hover:scale-105" disabled>
+                        Delete
+                    </button>
+                    <button type="button" id="clearFormButton" class="flex-1 min-w-1/3 px-4 py-2 bg-gray-300 text-gray-800 font-bold rounded-lg shadow-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2 transition-transform transform hover:scale-105">
+                        Clear Form
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Schedule View Toggle Buttons -->
+        <div class="flex justify-center gap-4 mb-6">
+            <button id="showDailyButton" class="px-4 py-2 bg-primary text-white font-bold rounded-lg shadow-md hover:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+                Today's Schedule
+            </button>
+            <button id="showWeeklyButton" class="px-4 py-2 bg-gray-300 text-gray-800 font-bold rounded-lg shadow-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2">
+                Whole Week
+            </button>
+        </div>
+
+        <!-- Timetable Display (Today's Schedule) -->
+        <div id="dailyTimetable" class="w-full">
+            <h2 id="scheduleHeading" class="text-2xl font-bold text-gray-800 mb-4">Today's Schedule</h2>
+            <div class="overflow-x-auto">
+                <table id="scheduleTable" class="min-w-full bg-white rounded-lg shadow-md border-collapse">
+                    <thead class="bg-gray-200">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-600 rounded-tl-lg">Time</th>
+                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Class</th>
+                            <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Teacher</th>
+                            <th class="px-4 py-2 text-center text-sm font-medium text-gray-600 rounded-tr-lg">Done</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody">
+                        <!-- Timetable rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Timetable Display (Whole Week) -->
+        <div id="weeklyTimetable" class="w-full hidden">
+            <!-- Weekly schedule will be rendered here -->
+        </div>
+
+    </div>
+
+    <script>
+        // Data containing subjects and their instructors from the provided image
+        const defaultCourseDetails = {
+            "SE&PM": { teacher: "Shilpa K C" },
+            "CN": { teacher: "Poornima B P & Ms. Shilpa M I" },
+            "TC": { teacher: "Tejaswini N D" },
+            "DV Lab(B1)": { teacher: "Akhila C V & New Faculty" },
+            "CN Lab(B2)": { teacher: "Poornima B P & Ms. Shilpa M I" },
+            "Placement": { teacher: "Dr. Likewin Thomas" },
+            "Mini Project": { teacher: "All Faculty" },
+            "RM&IPR": { teacher: "Afshan Mohammadi" },
+            "EVS": { teacher: "New Faculty" },
+            "NSS": { teacher: "Tejaswini N D" },
+            "Library": { teacher: "N/A" },
+            "Mentoring": { teacher: "N/A" },
+            "Remedial": { teacher: "N/A" },
+            "Forum Activity": { teacher: "N/A" },
+            "CV": { teacher: "Akhila C V & New Faculty" },
+            "Break": { teacher: "N/A" },
+            "Lunch": { teacher: "N/A" }
+        };
+
+        // Timetable data from the provided image, now including breaks and lunch
+        const defaultTimetable = {
+            "Monday": [
+                { subject: "SE&PM", start: "08:00", end: "09:00" },
+                { subject: "Library", start: "09:00", end: "10:00" },
+                { subject: "Break", start: "10:00", end: "10:30" },
+                { subject: "RM&IPR", start: "10:30", end: "11:30" },
+                { subject: "TC", start: "11:30", end: "12:30" },
+                { subject: "Lunch", start: "12:30", end: "13:30" },
+                { subject: "Placement", start: "13:30", end: "14:30" },
+                { subject: "Mentoring", start: "14:30", end: "15:30" },
+                { subject: "NSS", start: "15:30", end: "16:30" },
+            ],
+            "Tuesday": [
+                { subject: "RM&IPR", start: "08:00", end: "09:00" },
+                { subject: "TC", start: "09:00", end: "10:00" },
+                { subject: "Break", start: "10:00", end: "10:30" },
+                { subject: "DV Lab(B1)", start: "10:30", end: "11:30" },
+                { subject: "CN Lab(B2)", start: "11:30", end: "12:30" },
+                { subject: "Lunch", start: "12:30", end: "13:30" },
+                { subject: "Placement", start: "13:30", end: "14:30" },
+                { subject: "Mini Project", start: "14:30", end: "16:30" },
+            ],
+            "Wednesday": [
+                { subject: "CN", start: "08:00", end: "09:00" },
+                { subject: "EVS", start: "09:00", end: "10:00" },
+                { subject: "Break", start: "10:00", end: "10:30" },
+                { subject: "SE&PM", start: "10:30", end: "11:30" },
+                { subject: "CV", start: "11:30", end: "12:30" },
+                { subject: "Lunch", start: "12:30", end: "13:30" },
+                { subject: "Placement", start: "13:30", end: "14:30" },
+                { subject: "Mini Project", start: "14:30", end: "16:30" },
+            ],
+            "Thursday": [
+                { subject: "RM&IPR", start: "08:00", end: "09:00" },
+                { subject: "CN", start: "09:00", end: "10:00" },
+                { subject: "Break", start: "10:00", end: "10:30" },
+                { subject: "CV", start: "10:30", end: "11:30" },
+                { subject: "SE&PM", start: "11:30", end: "12:30" },
+                { subject: "Lunch", start: "12:30", end: "13:30" },
+                { subject: "TC", start: "13:30", end: "14:30" },
+                { subject: "NSS", start: "14:30", end: "15:30" },
+                { subject: "Remedial", start: "15:30", end: "16:30" },
+            ],
+            "Friday": [
+                { subject: "TC", start: "08:00", end: "09:00" },
+                { subject: "RM&IPR", start: "09:00", end: "10:00" },
+                { subject: "Break", start: "10:00", end: "10:30" },
+                { subject: "CN", start: "10:30", end: "11:30" },
+                { subject: "CV", start: "11:30", end: "12:30" },
+                { subject: "Lunch", start: "12:30", end: "13:30" },
+                { subject: "Placement", start: "13:30", end: "14:30" },
+                { subject: "Forum Activity", start: "14:30", end: "16:30" },
+            ],
+            "Saturday": [
+                { subject: "DV Lab(B1)", start: "08:00", end: "09:00" },
+                { subject: "CN Lab(B2)", start: "09:00", end: "10:00" },
+                { subject: "Break", start: "10:00", end: "10:30" },
+                { subject: "SE&PM", start: "10:30", end: "11:30" },
+                { subject: "TC", start: "11:30", end: "12:30" },
+            ],
+            "Sunday": []
+        };
+
+        const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const notificationTime = 10; // Notification 10 minutes before class
+        
+        let timetableData = {};
+        let selectedDay = null;
+        let selectedClassIndex = -1;
+        let currentView = 'daily';
+
+        // Form elements
+        const subjectInput = document.getElementById('subjectInput');
+        const teacherInput = document.getElementById('teacherInput');
+        const startTimeInput = document.getElementById('startTimeInput');
+        const endTimeInput = document.getElementById('endTimeInput');
+        const daySelector = document.getElementById('daySelector');
+        const addButton = document.getElementById('addButton');
+        const updateButton = document.getElementById('updateButton');
+        const deleteButton = document.getElementById('deleteButton');
+        const clearFormButton = document.getElementById('clearFormButton');
+        const scheduleTable = document.getElementById('scheduleTable');
+        const scheduleHeading = document.getElementById('scheduleHeading');
+        const dailyTimetable = document.getElementById('dailyTimetable');
+        const weeklyTimetable = document.getElementById('weeklyTimetable');
+        const showDailyButton = document.getElementById('showDailyButton');
+        const showWeeklyButton = document.getElementById('showWeeklyButton');
+
+        // Function to convert 24-hour time to 12-hour format
+        function formatTime12Hour(time24) {
+            if (!time24) return "";
+            const [hours, minutes] = time24.split(':').map(Number);
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const formattedHours = hours % 12 === 0 ? 12 : hours % 12;
+            const formattedMinutes = minutes.toString().padStart(2, '0');
+            return `${formattedHours}:${formattedMinutes} ${period}`;
+        }
+
+        // Function to load timetable data from local storage
+        function loadTimetableFromLocalStorage() {
+            try {
+                const storedData = localStorage.getItem('timetableData');
+                if (storedData) {
+                    timetableData = JSON.parse(storedData);
+                } else {
+                    // Use default data and save to local storage
+                    timetableData = defaultTimetable;
+                    saveTimetableToLocalStorage();
+                }
+            } catch (e) {
+                console.error("Failed to load timetable from local storage", e);
+                timetableData = defaultTimetable;
+            }
+        }
+
+        // Function to save timetable data to local storage
+        function saveTimetableToLocalStorage() {
+            try {
+                localStorage.setItem('timetableData', JSON.stringify(timetableData));
+            } catch (e) {
+                console.error("Failed to save timetable to local storage", e);
+            }
+        }
+        
+        // Helper function to check if a class is completed on the current day
+        function isClassCompleted(item) {
+            const now = new Date();
+            const [endHour, endMinute] = item.end.split(':').map(Number);
+            const endTime = new Date();
+            endTime.setHours(endHour, endMinute, 0, 0);
+            return now > endTime;
+        }
+
+        // Function to render the schedule table for the selected day
+        function renderDailyTable(day) {
+            scheduleHeading.textContent = `Schedule for ${day}`;
+            daySelector.value = day;
+            const tableBody = document.getElementById('scheduleBody');
+            tableBody.innerHTML = '';
+            
+            const schedule = timetableData[day] || [];
+            
+            if (schedule.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">No classes scheduled.</td></tr>';
+                return;
+            }
+
+            const today = days[new Date().getDay()];
+
+            schedule.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.classList.add('border-b', 'border-gray-200', 'clickable');
+                row.dataset.day = day;
+                row.dataset.index = index;
+
+                // Add a different background color for breaks/lunch for visual clarity
+                if (item.subject === "Break" || item.subject === "Lunch") {
+                    row.classList.add('bg-gray-50');
+                }
+                
+                // Add completed class color if applicable
+                if (day === today && isClassCompleted(item)) {
+                     row.classList.add('completed-class');
+                }
+
+                const timeCell = document.createElement('td');
+                timeCell.classList.add('px-4', 'py-3', 'text-gray-600', 'font-medium');
+                timeCell.textContent = `${formatTime12Hour(item.start)} - ${formatTime12Hour(item.end)}`;
+                
+                const subjectCell = document.createElement('td');
+                subjectCell.classList.add('px-4', 'py-3', 'text-gray-800');
+                subjectCell.textContent = item.subject;
+                
+                const teacherCell = document.createElement('td');
+                teacherCell.classList.add('px-4', 'py-3', 'text-gray-800');
+                teacherCell.textContent = item.teacher || defaultCourseDetails[item.subject]?.teacher || "N/A";
+                
+                const completedCell = document.createElement('td');
+                completedCell.classList.add('px-4', 'py-3', 'text-center');
+                if (day === today && isClassCompleted(item)) {
+                    completedCell.innerHTML = '<span class="tick-mark text-green-500">&#x2713;</span>';
+                }
+
+                row.appendChild(timeCell);
+                row.appendChild(subjectCell);
+                row.appendChild(teacherCell);
+                row.appendChild(completedCell);
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Function to render the whole week's timetable
+        function renderWeeklyTable() {
+            weeklyTimetable.innerHTML = '';
+            const today = new Date();
+            const todayIndex = today.getDay();
+
+            days.forEach((day, dayIndex) => {
+                const daySection = document.createElement('div');
+                daySection.classList.add('mb-8', 'p-4', 'bg-white', 'rounded-xl', 'shadow-md');
+                daySection.innerHTML = `
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">${day}</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white rounded-lg border-collapse">
+                            <thead class="bg-gray-200">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-600 rounded-tl-lg">Time</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Class</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-600">Teacher</th>
+                                    <th class="px-4 py-2 text-center text-sm font-medium text-gray-600 rounded-tr-lg">Done</th>
+                                </tr>
+                            </thead>
+                            <tbody data-day="${day}" class="weekly-schedule-body">
+                                <!-- Classes will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                const tableBody = daySection.querySelector('.weekly-schedule-body');
+                const schedule = timetableData[day] || [];
+                if (schedule.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">No classes scheduled.</td></tr>';
+                } else {
+                    schedule.forEach((item, index) => {
+                        const row = document.createElement('tr');
+                        row.classList.add('border-b', 'border-gray-200', 'clickable');
+                        row.dataset.day = day;
+                        row.dataset.index = index;
+
+                        if (item.subject === "Break" || item.subject === "Lunch") {
+                            row.classList.add('bg-gray-50');
+                        }
+                        
+                        // New logic to determine if a class is completed
+                        let isCompleted = false;
+                        if (dayIndex < todayIndex) {
+                            // All classes on a past day are considered completed
+                            isCompleted = true;
+                        } else if (dayIndex === todayIndex) {
+                            // Only classes that have finished on the current day are completed
+                            isCompleted = isClassCompleted(item);
+                        }
+
+                        if (isCompleted) {
+                            row.classList.add('completed-class');
+                        }
+
+                        row.innerHTML = `
+                            <td class="px-4 py-3 text-gray-600 font-medium">${formatTime12Hour(item.start)} - ${formatTime12Hour(item.end)}</td>
+                            <td class="px-4 py-3 text-gray-800">${item.subject}</td>
+                            <td class="px-4 py-3 text-gray-800">${item.teacher || defaultCourseDetails[item.subject]?.teacher || "N/A"}</td>
+                            <td class="px-4 py-3 text-center">${isCompleted ? '<span class="tick-mark text-green-500">&#x2713;</span>' : ''}</td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                }
+                
+                weeklyTimetable.appendChild(daySection);
+            });
+        }
+
+
+        // Function to handle the time/schedule display and notifications
+        function updateTimeAndSchedule() {
+            const now = new Date();
+            const dayName = days[now.getDay()];
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const currentTimeStr = formatTime12Hour(`${hours}:${minutes}`);
+
+            document.getElementById('currentTime').textContent = currentTimeStr;
+
+            const todaySchedule = timetableData[dayName] || [];
+            todaySchedule.sort((a, b) => a.start.localeCompare(b.start));
+
+            let nextClass = null;
+            let nextClassStart = null;
+            
+            for (const item of todaySchedule) {
+                const [itemHours, itemMinutes] = item.start.split(':').map(Number);
+                if (hours < itemHours || (hours === itemHours && minutes < itemMinutes)) {
+                    nextClass = item;
+                    nextClassStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), itemHours, itemMinutes);
+                    break;
+                }
+            }
+
+            if (!nextClass) {
+                 for (let i = 1; i < days.length; i++) {
+                    const nextDayIndex = (now.getDay() + i) % days.length;
+                    const nextDayName = days[nextDayIndex];
+                    const nextDaySchedule = timetableData[nextDayName] || [];
+                    if (nextDaySchedule.length > 0) {
+                        nextClass = nextDaySchedule[0];
+                        const [itemHours, itemMinutes] = nextClass.start.split(':').map(Number);
+                        const nextDayDate = new Date(now);
+                        nextDayDate.setDate(now.getDate() + i);
+                        nextClassStart = new Date(nextDayDate.getFullYear(), nextDayDate.getMonth(), nextDayDate.getDate(), itemHours, itemMinutes);
+                        document.getElementById('nextClass').textContent = `${nextClass.subject} (${nextDayName})`;
+                        document.getElementById('nextClassTime').textContent = `${formatTime12Hour(nextClass.start)} - ${formatTime12Hour(nextClass.end)}`;
+                        break;
+                    }
+                }
+            } else {
+                const teacher = nextClass.teacher || defaultCourseDetails[nextClass.subject]?.teacher || "N/A";
+                 document.getElementById('nextClass').textContent = `${nextClass.subject} (${teacher})`;
+                 document.getElementById('nextClassTime').textContent = `${formatTime12Hour(nextClass.start)} - ${formatTime12Hour(nextClass.end)}`;
+            }
+
+            if (!nextClass) {
+                document.getElementById('nextClass').textContent = "No more classes this week.";
+                document.getElementById('nextClassTime').textContent = "";
+                document.getElementById('notificationArea').classList.add('hidden');
+                return;
+            }
+
+            const timeUntilNextClass = (nextClassStart - now) / 1000 / 60; // minutes
+            const notificationArea = document.getElementById('notificationArea');
+            if (timeUntilNextClass <= notificationTime && timeUntilNextClass > 0) {
+                const teacher = nextClass.teacher || defaultCourseDetails[nextClass.subject]?.teacher || "N/A";
+                let notificationMessage = '';
+                if (nextClass.subject === "Break" || nextClass.subject === "Lunch") {
+                    notificationMessage = `Enjoy your ${nextClass.subject}! It starts in ${Math.round(timeUntilNextClass)} minutes at ${formatTime12Hour(nextClass.start)}.`;
+                } else {
+                    notificationMessage = `Get ready! Your next class, ${nextClass.subject} with ${teacher}, starts in ${Math.round(timeUntilNextClass)} minutes at ${formatTime12Hour(nextClass.start)}.`;
+                }
+                notificationArea.textContent = notificationMessage;
+                notificationArea.classList.remove('hidden');
+            } else {
+                notificationArea.classList.add('hidden');
+            }
+        }
+
+        // Functions to handle form and data
+        function clearForm() {
+            subjectInput.value = '';
+            teacherInput.value = '';
+            startTimeInput.value = '';
+            endTimeInput.value = '';
+            selectedClassIndex = -1;
+            selectedDay = null;
+            addButton.disabled = false;
+            updateButton.disabled = true;
+            deleteButton.disabled = true;
+            
+            // Remove selected class highlight
+            const rows = document.querySelectorAll('tr.clickable');
+            rows.forEach(row => row.classList.remove('selected-row'));
+        }
+
+        function populateForm(day, index) {
+            selectedDay = day;
+            selectedClassIndex = index;
+            const classItem = timetableData[selectedDay][selectedClassIndex];
+            subjectInput.value = classItem.subject || '';
+            teacherInput.value = classItem.teacher || '';
+            startTimeInput.value = classItem.start || '';
+            endTimeInput.value = classItem.end || '';
+            
+            addButton.disabled = true;
+            updateButton.disabled = false;
+            deleteButton.disabled = false;
+
+            // Update day selector to match the selected class's day
+            daySelector.value = selectedDay;
+        }
+
+        // Initialize the app
+        function init() {
+            loadTimetableFromLocalStorage();
+
+            // Populate day selector
+            days.forEach(day => {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = day;
+                daySelector.appendChild(option);
+            });
+
+            // Set initial selected day to today
+            const now = new Date();
+            const todayName = days[now.getDay()];
+            selectedDay = todayName;
+            
+            // Render initial schedule
+            renderDailyTable(selectedDay);
+            updateTimeAndSchedule();
+        }
+
+        // Event Listeners
+        daySelector.addEventListener('change', (e) => {
+            selectedDay = e.target.value;
+            renderDailyTable(selectedDay);
+            clearForm();
+        });
+
+        // Event delegation for both daily and weekly tables
+        document.addEventListener('click', (e) => {
+            const row = e.target.closest('tr.clickable');
+            if (row) {
+                 const day = row.dataset.day;
+                 const index = parseInt(row.dataset.index);
+                
+                // Remove highlight from previous row
+                const rows = document.querySelectorAll('tr.clickable');
+                rows.forEach(r => r.classList.remove('selected-row'));
+                
+                // Highlight the selected row
+                row.classList.add('selected-row');
+
+                populateForm(day, index);
+            }
+        });
+        
+        // Add, Update, and Delete logic
+        document.getElementById('classForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newClass = {
+                subject: subjectInput.value.trim(),
+                teacher: teacherInput.value.trim(),
+                start: startTimeInput.value.trim(),
+                end: endTimeInput.value.trim()
+            };
+            
+            if (newClass.subject && newClass.start && newClass.end) {
+                if (selectedClassIndex === -1 || !selectedDay) {
+                    if (!timetableData[daySelector.value]) {
+                        timetableData[daySelector.value] = [];
+                    }
+                    timetableData[daySelector.value].push(newClass);
+                }
+                
+                timetableData[daySelector.value].sort((a, b) => a.start.localeCompare(b.start));
+                saveTimetableToLocalStorage();
+                renderDailyTable(daySelector.value);
+                renderWeeklyTable();
+                clearForm();
+                updateTimeAndSchedule();
+            } else {
+                console.error("Please fill in all fields.");
+            }
+        });
+        
+        updateButton.addEventListener('click', () => {
+             if (selectedClassIndex !== -1 && selectedDay) {
+                const updatedClass = {
+                    subject: subjectInput.value.trim(),
+                    teacher: teacherInput.value.trim(),
+                    start: startTimeInput.value.trim(),
+                    end: endTimeInput.value.trim()
+                };
+
+                if (updatedClass.subject && updatedClass.start && updatedClass.end) {
+                    timetableData[selectedDay][selectedClassIndex] = updatedClass;
+                    saveTimetableToLocalStorage();
+                    renderDailyTable(selectedDay);
+                    renderWeeklyTable();
+                    clearForm();
+                    updateTimeAndSchedule();
+                } else {
+                    console.error("Please fill in all fields.");
+                }
+             }
+        });
+
+        deleteButton.addEventListener('click', () => {
+             if (selectedClassIndex !== -1 && selectedDay) {
+                timetableData[selectedDay].splice(selectedClassIndex, 1);
+                saveTimetableToLocalStorage();
+                renderDailyTable(selectedDay);
+                renderWeeklyTable();
+                clearForm();
+                updateTimeAndSchedule();
+             }
+        });
+
+        clearFormButton.addEventListener('click', clearForm);
+
+        // View toggle buttons
+        showDailyButton.addEventListener('click', () => {
+            currentView = 'daily';
+            dailyTimetable.classList.remove('hidden');
+            weeklyTimetable.classList.add('hidden');
+            showDailyButton.classList.remove('bg-gray-300', 'text-gray-800');
+            showDailyButton.classList.add('bg-primary', 'text-white');
+            showWeeklyButton.classList.remove('bg-primary', 'text-white');
+            showWeeklyButton.classList.add('bg-gray-300', 'text-gray-800');
+            renderDailyTable(days[new Date().getDay()]);
+        });
+
+        showWeeklyButton.addEventListener('click', () => {
+            currentView = 'weekly';
+            dailyTimetable.classList.add('hidden');
+            weeklyTimetable.classList.remove('hidden');
+            showWeeklyButton.classList.remove('bg-gray-300', 'text-gray-800');
+            showWeeklyButton.classList.add('bg-primary', 'text-white');
+            showDailyButton.classList.remove('bg-primary', 'text-white');
+            showDailyButton.classList.add('bg-gray-300', 'text-gray-800');
+            renderWeeklyTable();
+        });
+
+
+        // Run the update function every minute
+        setInterval(updateTimeAndSchedule, 60000);
+        
+        // Initial app setup
+        init();
+    </script>
+</body>
+</html>
